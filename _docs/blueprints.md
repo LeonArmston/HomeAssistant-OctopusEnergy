@@ -122,7 +122,9 @@ This blueprint will trigger when either gas or electricity energy source spins a
 
 This blueprint scratches an available Monday scratchcard, optionally claims a prize, and sends a persistent notification. If claiming fails or cannot be confirmed, the notification directs you to the Octopus Energy app.
 
-You can configure optional **Actions before scratching** and **Actions after completion** using Home Assistant's action editor. For example, clear an old notification before scratching, then send a phone notification, run a script, or trigger another automation afterwards. Both action lists default to empty.
+The automation runs when the availability sensor changes to `on`.
+
+You can configure optional **Actions before scratching** and **Actions after completion** using Home Assistant's action editor. For example, clear an old notification before scratching, then send a phone notification, run a script, or trigger another automation afterwards. Both action lists default to empty. Actions before scratching only run when a scratchcard is about to be scratched.
 
 **Send persistent notification** defaults to on. Turn it off if you only want your custom notifications. After-actions still run when this notification is disabled, auto-claim is disabled, or a claim fails. If scratching fails, the automation stops without running the after-actions.
 
@@ -131,6 +133,7 @@ The following variables are available in **Actions after completion**:
 | Variable | Description |
 |----------|-------------|
 | `message` | The same result message used by the built-in persistent notification, including any unconfirmed claim warning. |
+| `scratched` | Whether this run scratched a scratchcard. |
 | `won` | Whether the scratchcard returned a prize offer. |
 | `claimed` | Whether the claim response confirmed a reward ID. |
 | `prize_text` | The prize's display text, or `Unknown prize` if unavailable. Check `won` before using it. |

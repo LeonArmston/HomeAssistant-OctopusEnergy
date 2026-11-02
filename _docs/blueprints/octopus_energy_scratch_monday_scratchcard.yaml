@@ -50,8 +50,9 @@ blueprint:
       description: >-
         Optional actions to run after scratching and any claim attempt, such as
         sending a phone notification, running a script, or triggering an
-        automation. Use {{ message }} for the result message, {{ won }} and
-        {{ claimed }} for the outcome, and {{ prize_text }} for the prize.
+        automation. Use {{ message }} for the result message, {{ scratched }},
+        {{ won }} and {{ claimed }} for the outcome, and {{ prize_text }} for
+        the prize.
       default: []
       selector:
         action: {}
@@ -62,8 +63,6 @@ triggers:
   - trigger: state
     entity_id: !input scratchcard_sensor
     to: "on"
-
-conditions: []
 
 actions:
   - variables:
@@ -82,6 +81,7 @@ actions:
 
   - variables:
       scratchcard: "{{ scratch_result[sensor_entity].scratchcard }}"
+      scratched: "{{ scratchcard is not none }}"
       won: "{{ scratchcard is mapping and scratchcard.get('offer') is mapping }}"
       offer: "{{ scratchcard.get('offer') if won else {} }}"
       claimable: "{{ won and offer.get('slug') is string and offer.get('slug') | length > 0 }}"

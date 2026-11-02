@@ -54,6 +54,7 @@ async def test_blueprint_notifications_match_scratch_and_claim_outcomes(
     send_notification, custom_actions
 ):
   hass = HomeAssistant("/tmp")
+  hass.states.async_set(SENSOR, "on")
   calls = []
   notifications = []
   custom_notifications = []
@@ -108,6 +109,7 @@ async def test_blueprint_notifications_match_scratch_and_claim_outcomes(
           "title": "{{ custom_title }}",
           "message": "{{ message }}",
           "data": {
+            "scratched": "{{ scratched }}",
             "won": "{{ won }}",
             "claimed": "{{ claimed }}",
             "prize": "{{ prize_text }}",
@@ -148,6 +150,7 @@ async def test_blueprint_notifications_match_scratch_and_claim_outcomes(
     if notifications:
       assert notification["message"] == notifications[0]
     assert notification["data"] == {
+      "scratched": scratchcard is not None,
       "won": scratchcard is not None and isinstance(scratchcard.get("offer"), dict),
       "claimed": expect_claim and not claim_error and claim_response is not None,
       "prize": "A free coffee" if scratchcard and scratchcard.get("offer") else "Unknown prize",
@@ -158,6 +161,7 @@ async def test_blueprint_notifications_match_scratch_and_claim_outcomes(
 @pytest.mark.asyncio
 async def test_blueprint_stops_before_notifications_and_after_actions_when_scratching_fails():
   hass = HomeAssistant("/tmp")
+  hass.states.async_set(SENSOR, "on")
   calls = []
 
   async def before(call):
