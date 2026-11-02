@@ -2,7 +2,8 @@ blueprint:
   name: Octopus Energy - Auto Scratch Monday Scratchcard
   description: >-
     Automatically scratch the Octoplus Monday scratchcard when it becomes
-    available, with an option to auto-claim prizes.
+    available, with optional auto-claiming, notifications, and custom actions
+    before scratching and after completion.
   domain: automation
   author: BottlecapDave
 
@@ -26,6 +27,35 @@ blueprint:
       selector:
         boolean:
 
+    send_notification:
+      name: "Send persistent notification"
+      description: >-
+        Send a Home Assistant persistent notification with the result.
+        Disable this if you only want to use your own after-actions.
+      default: true
+      selector:
+        boolean:
+
+    pre_actions:
+      name: "Actions before scratching"
+      description: >-
+        Optional actions to run before scratching, such as clearing an old
+        notification. The selected sensor is available as {{ sensor_entity }}.
+      default: []
+      selector:
+        action: {}
+
+    actions:
+      name: "Actions after completion"
+      description: >-
+        Optional actions to run after scratching and any claim attempt, such as
+        sending a phone notification, running a script, or triggering an
+        automation. Use {{ message }} for the result message, {{ won }} and
+        {{ claimed }} for the outcome, and {{ prize_text }} for the prize.
+      default: []
+      selector:
+        action: {}
+
 mode: single
 
 triggers:
@@ -39,7 +69,11 @@ actions:
   - variables:
       sensor_entity: !input scratchcard_sensor
       auto_claim: !input auto_claim
+      send_notification: !input send_notification
       claim_result: null
+
+  - choose: []
+    default: !input pre_actions
 
   - action: octopus_energy.scratch_scratchcard
     target:
@@ -62,15 +96,14 @@ actions:
         response_variable: claim_result
         continue_on_error: true
 
-  - action: persistent_notification.create
-    data:
-      title: "🐙 Octoplus Scratchcard"
+  - variables:
+      claimed: >-
+        {{ true if won and auto_claim and claimable and claim_result is mapping
+           and (claim_result.get(sensor_entity) or {}).get('reward_id') else false }}
       message: >-
         {% if scratchcard is none %}
           The scratchcard action returned no result. Check the Octopus Energy app.
-        {% elif won and auto_claim and claimable and claim_result is defined
-              and claim_result is mapping
-              and (claim_result.get(sensor_entity) or {}).get('reward_id') %}
+        {% elif claimed %}
           🎉 You won and claimed: {{ prize_text }}
         {% elif won and auto_claim %}
           🎉 You won: {{ prize_text }}. Automatic claiming could not be confirmed;
@@ -80,3 +113,14 @@ actions:
         {% else %}
           No prize was reported this week — better luck next Monday! 🐙
         {% endif %}
+
+  - if:
+      - "{{ send_notification }}"
+    then:
+      - action: persistent_notification.create
+        data:
+          title: "🐙 Octoplus Scratchcard"
+          message: "{{ message }}"
+
+  - choose: []
+    default: !input actions
