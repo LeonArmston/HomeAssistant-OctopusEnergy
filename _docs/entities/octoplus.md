@@ -24,7 +24,7 @@ Indicates whether the weekly Octoplus scratchcard is available to scratch. It is
 
 The [Octoplus Monday Scratchcard](https://octopus.energy/press/more-news-press-releases/scratch-sip-win-octopus-launches-new-scratchcard-with-even-more-prizes-up-for-grabs/) is available every Monday, and must be scratched before midnight. Scratchcards are chance-based, so even when one is available, it is not guaranteed to reveal a winning prize.
 
-Data is refreshed every 60 minutes. The sensor is unavailable until data has been successfully retrieved; if a later request fails, the last successful data is retained while retrying.
+Data is refreshed every 60 minutes. An immediate refresh is also attempted after a [scratchcard action](../services.md#scratchcard). The sensor is unavailable until data has been successfully retrieved; if a later request fails, the last successful data is retained while retrying.
 
 !!! note
     This will only be available if you have enrolled into Octoplus. Once enrolled, reload the integration to gain access to this sensor.
@@ -552,4 +552,3 @@ Determines the current number of weekend happy hours available for use. This sen
 ## Services
 
 There are some services available relating to these entities that you might find useful. They can be found in the [services docs](../services.md#octoplus).
-

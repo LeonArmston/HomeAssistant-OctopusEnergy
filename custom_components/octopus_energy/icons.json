@@ -6,6 +6,8 @@
         "join_octoplus_power_down_session_event": "mdi:leaf",
         "join_octoplus_weekend_happy_hour_event": "mdi:calendar",
         "spin_wheel_of_fortune": "mdi:star-circle",
+        "scratch_scratchcard": "mdi:ticket-outline",
+        "claim_scratchcard": "mdi:gift-outline",
         "update_cost_tracker": "mdi:invoice-edit",
         "reset_cost_tracker": "mdi:refresh",
         "adjust_accumulative_cost_tracker": "mdi:numeric",

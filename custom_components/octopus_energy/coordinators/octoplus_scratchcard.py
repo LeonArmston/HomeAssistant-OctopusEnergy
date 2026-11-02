@@ -10,6 +10,7 @@ from ..const import (
   COORDINATOR_REFRESH_IN_SECONDS,
   DATA_CLIENT,
   DATA_OCTOPLUS_SCRATCHCARD,
+  DATA_OCTOPLUS_SCRATCHCARD_FORCE_UPDATE,
   DOMAIN,
   REFRESH_RATE_IN_MINUTES_OCTOPLUS_SCRATCHCARD,
 )
@@ -29,8 +30,9 @@ async def async_refresh_octoplus_scratchcard(
     client: OctopusEnergyApiClient,
     account_id: str,
     existing_result: OctoplusScratchcardCoordinatorResult | None,
+    force_update: bool = False,
 ) -> OctoplusScratchcardCoordinatorResult:
-  if existing_result is None or current >= existing_result.next_refresh:
+  if existing_result is None or force_update or current >= existing_result.next_refresh:
     try:
       data = await client.async_get_octoplus_scratchcard(account_id)
       return OctoplusScratchcardCoordinatorResult(current, 1, data)
@@ -53,11 +55,13 @@ async def async_setup_octoplus_scratchcard_coordinator(hass, account_id: str):
   async def async_update_data():
     """Fetch data from API endpoint."""
     account_data = hass.data[DOMAIN][account_id]
+    force_update = account_data.pop(DATA_OCTOPLUS_SCRATCHCARD_FORCE_UPDATE, False)
     account_data[DATA_OCTOPLUS_SCRATCHCARD] = await async_refresh_octoplus_scratchcard(
       now(),
       account_data[DATA_CLIENT],
       account_id,
       account_data.get(DATA_OCTOPLUS_SCRATCHCARD),
+      force_update,
     )
     return account_data[DATA_OCTOPLUS_SCRATCHCARD]
 

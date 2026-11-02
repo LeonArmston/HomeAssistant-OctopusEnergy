@@ -10,8 +10,10 @@ import homeassistant.helpers.config_validation as cv
 from .electricity.off_peak import OctopusEnergyElectricityOffPeak
 from .intelligent.dispatching import OctopusEnergyIntelligentDispatching
 from .coordinators.octoplus_scratchcard import async_setup_octoplus_scratchcard_coordinator
+from .octoplus.event_services import create_octoplus_entity_service_handler
 from .octoplus.scratchcard_available import OctopusEnergyOctoplusScratchcardAvailable
 from .utils import get_active_tariff
+from .api_client import OctopusEnergyApiClient
 from .api_client.intelligent_device import IntelligentDevice
 from .coordinators.intelligent_device import IntelligentDeviceCoordinatorResult
 from .api_client.heat_pump import HeatPumpResponse
@@ -38,6 +40,7 @@ from .const import (
 
   DATA_ELECTRICITY_RATES_COORDINATOR_KEY,
   DATA_ACCOUNT,
+  DATA_CLIENT,
   INTELLIGENT_DEVICE_KIND_ELECTRIC_VEHICLE_CHARGERS,
   INTELLIGENT_DEVICE_KIND_ELECTRIC_VEHICLES,
 )
@@ -81,7 +84,19 @@ async def async_setup_main_sensors(hass, entry, async_add_entities):
   if account_info is not None and account_info["octoplus_enrolled"] == True:
     coordinator = await async_setup_octoplus_scratchcard_coordinator(hass, account_id)
     await coordinator.async_refresh()
-    entities.append(OctopusEnergyOctoplusScratchcardAvailable(hass, coordinator, account_id))
+    client: OctopusEnergyApiClient = hass.data[DOMAIN][account_id][DATA_CLIENT]
+    entities.append(OctopusEnergyOctoplusScratchcardAvailable(hass, coordinator, client, account_id))
+
+    platform = entity_platform.async_get_current_platform()
+    for service_name in ("scratch_scratchcard", "claim_scratchcard"):
+      platform.async_register_entity_service(
+        service_name,
+        vol.All(cv.make_entity_service_schema({}, extra=vol.ALLOW_EXTRA)),
+        create_octoplus_entity_service_handler(
+          f"async_{service_name}", "octoplus_scratchcard_available", "binary_sensor"
+        ),
+        supports_response=SupportsResponse.OPTIONAL,
+      )
 
   account_debug_override = await async_get_account_debug_override(hass, account_id)
   mock_heat_pump = account_debug_override.mock_heat_pump if account_debug_override is not None else False

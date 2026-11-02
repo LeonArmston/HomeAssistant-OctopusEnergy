@@ -2,12 +2,12 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, SupportsResponse
 from homeassistant.util.dt import parse_datetime
 
 from custom_components.octopus_energy.api_client.scratchcard import OctoplusScratchcardResponse
 from custom_components.octopus_energy.binary_sensor import async_setup_entry
-from custom_components.octopus_energy.const import CONFIG_ACCOUNT_ID, CONFIG_KIND, CONFIG_KIND_ACCOUNT, DATA_ACCOUNT, DOMAIN
+from custom_components.octopus_energy.const import CONFIG_ACCOUNT_ID, CONFIG_KIND, CONFIG_KIND_ACCOUNT, DATA_ACCOUNT, DATA_CLIENT, DOMAIN
 from custom_components.octopus_energy.octoplus import is_scratchcard_available
 from custom_components.octopus_energy.octoplus.scratchcard_available import OctopusEnergyOctoplusScratchcardAvailable
 
@@ -61,7 +61,7 @@ async def test_when_optional_fields_missing_then_attributes_are_none(active_sess
     "scratchcard": card,
   })
   coordinator = Mock(data=SimpleNamespace(data=data))
-  sensor = OctopusEnergyOctoplusScratchcardAvailable(HomeAssistant("/tmp"), coordinator, "A-12345678")
+  sensor = OctopusEnergyOctoplusScratchcardAvailable(HomeAssistant("/tmp"), coordinator, Mock(), "A-12345678")
   assert sensor.extra_state_attributes == {
     "starts_at": None,
     "ends_at": None,
@@ -83,7 +83,7 @@ async def test_sensor_state_and_attributes_follow_coordinator():
     "activeSession": session,
     "scratchcard": None,
   }))
-  sensor = OctopusEnergyOctoplusScratchcardAvailable(hass, coordinator, "A-12345678")
+  sensor = OctopusEnergyOctoplusScratchcardAvailable(hass, coordinator, Mock(), "A-12345678")
 
   assert sensor.entity_id == "binary_sensor.octopus_energy_a_12345678_octoplus_scratchcard_available"
   assert sensor.unique_id == "octopus_energy_A-12345678_octoplus_scratchcard_available"
@@ -132,27 +132,42 @@ async def test_sensor_state_and_attributes_follow_coordinator():
 async def test_account_setup_only_adds_scratchcard_sensor_when_enrolled(enrolled):
   hass = HomeAssistant("/tmp")
   account_id = "A-12345678"
+  client = Mock()
   hass.data[DOMAIN] = {account_id: {
     DATA_ACCOUNT: SimpleNamespace(account={
       "electricity_meter_points": [],
       "octoplus_enrolled": enrolled,
     }),
+    DATA_CLIENT: client,
   }}
   entry = SimpleNamespace(data={CONFIG_KIND: CONFIG_KIND_ACCOUNT, CONFIG_ACCOUNT_ID: account_id})
   coordinator = Mock(async_refresh=AsyncMock())
   add_entities = Mock()
+  platform = Mock()
   with patch("custom_components.octopus_energy.binary_sensor.async_setup_octoplus_scratchcard_coordinator", AsyncMock(return_value=coordinator)) as setup:
     with patch("custom_components.octopus_energy.binary_sensor.async_get_account_debug_override", AsyncMock(return_value=None)):
-      await async_setup_entry(hass, entry, add_entities)
+      with patch("custom_components.octopus_energy.binary_sensor.entity_platform.async_get_current_platform", return_value=platform) as get_platform:
+        await async_setup_entry(hass, entry, add_entities)
 
   if enrolled:
     setup.assert_awaited_once_with(hass, account_id)
     coordinator.async_refresh.assert_awaited_once()
     assert len(add_entities.call_args.args[0]) == 1
     assert isinstance(add_entities.call_args.args[0][0], OctopusEnergyOctoplusScratchcardAvailable)
+    assert add_entities.call_args.args[0][0]._client is client
+    get_platform.assert_called_once()
+    assert [
+      (call.args[0], call.kwargs["supports_response"])
+      for call in platform.async_register_entity_service.call_args_list
+    ] == [
+      ("scratch_scratchcard", SupportsResponse.OPTIONAL),
+      ("claim_scratchcard", SupportsResponse.OPTIONAL),
+    ]
+    assert all(callable(call.args[2]) for call in platform.async_register_entity_service.call_args_list)
   else:
     setup.assert_not_awaited()
     add_entities.assert_not_called()
+    get_platform.assert_not_called()
 
 
 @pytest.mark.asyncio

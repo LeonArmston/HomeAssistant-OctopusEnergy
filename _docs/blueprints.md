@@ -114,6 +114,18 @@ This blueprint will trigger when either gas or electricity energy source spins a
 
     Due to the nature of this blueprint, you can't manually run this automation as it relies on triggers being present
 
+## Scratchcard
+
+### Automatically scratch Monday scratchcard
+
+[Install blueprint](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FBottlecapDave%2FHomeAssistant-OctopusEnergy%2Fblob%2Fmain%2F_docs%2Fblueprints%2Foctopus_energy_scratch_monday_scratchcard.yaml) | [Source](./blueprints/octopus_energy_scratch_monday_scratchcard.yaml)
+
+This blueprint scratches an available Monday scratchcard, optionally claims a prize, and sends a persistent notification. If claiming fails or cannot be confirmed, the notification directs you to the Octopus Energy app.
+
+!!! info
+
+    The automation triggers when the availability sensor changes to `on`. If it is already `on` when the automation is enabled, run the automation manually.
+
 ## Cost Tracker
 
 ### Automatically update tracking (negative)

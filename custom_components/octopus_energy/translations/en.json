@@ -225,6 +225,21 @@
     "octoplus_event_service_unsupported_entity": {
       "message": "{service} can't be used with {entity_id}. Target {expected_entity_id} instead. If that entity isn't available, it may be disabled, in which case enable it from the Octopus Energy integration's entities."
     },
+    "octoplus_scratchcard_no_active_session": {
+      "message": "No active scratchcard session is available"
+    },
+    "octoplus_scratchcard_already_scratched": {
+      "message": "The scratchcard has already been scratched"
+    },
+    "octoplus_scratchcard_no_session_reference": {
+      "message": "The active scratchcard session has no external reference"
+    },
+    "octoplus_scratchcard_no_card_to_claim": {
+      "message": "No scratched scratchcard is available to claim"
+    },
+    "octoplus_scratchcard_no_offer_slug": {
+      "message": "No offer slug is available; the scratchcard may not have won a prize"
+    },
     "octoplus_points_no_points": {
       "message": "The minimum number of redeemable points is not available"
     },

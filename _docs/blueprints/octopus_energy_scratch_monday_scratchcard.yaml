@@ -1,0 +1,82 @@
+blueprint:
+  name: Octopus Energy - Auto Scratch Monday Scratchcard
+  description: >-
+    Automatically scratch the Octoplus Monday scratchcard when it becomes
+    available, with an option to auto-claim prizes.
+  domain: automation
+  author: BottlecapDave
+
+  input:
+    scratchcard_sensor:
+      name: "Scratchcard availability sensor"
+      description: >-
+        The scratchcard availability binary sensor for your Octopus Energy account.
+      selector:
+        entity:
+          filter:
+            domain: binary_sensor
+            integration: octopus_energy
+
+    auto_claim:
+      name: "Auto-claim prizes"
+      description: >-
+        Automatically claim prizes after scratching. If disabled, claim the
+        prize manually in the Octopus Energy app.
+      default: true
+      selector:
+        boolean:
+
+mode: single
+
+triggers:
+  - trigger: state
+    entity_id: !input scratchcard_sensor
+    to: "on"
+
+conditions: []
+
+actions:
+  - variables:
+      sensor_entity: !input scratchcard_sensor
+      auto_claim: !input auto_claim
+      claim_result: null
+
+  - action: octopus_energy.scratch_scratchcard
+    target:
+      entity_id: "{{ sensor_entity }}"
+    response_variable: scratch_result
+
+  - variables:
+      scratchcard: "{{ scratch_result[sensor_entity].scratchcard }}"
+      won: "{{ scratchcard is mapping and scratchcard.get('offer') is mapping }}"
+      offer: "{{ scratchcard.get('offer') if won else {} }}"
+      claimable: "{{ won and offer.get('slug') is string and offer.get('slug') | length > 0 }}"
+      prize_text: "{{ offer.get('featureDisplayText') or 'Unknown prize' }}"
+
+  - if:
+      - "{{ won and auto_claim and claimable }}"
+    then:
+      - action: octopus_energy.claim_scratchcard
+        target:
+          entity_id: "{{ sensor_entity }}"
+        response_variable: claim_result
+        continue_on_error: true
+
+  - action: persistent_notification.create
+    data:
+      title: "🐙 Octoplus Scratchcard"
+      message: >-
+        {% if scratchcard is none %}
+          The scratchcard action returned no result. Check the Octopus Energy app.
+        {% elif won and auto_claim and claimable and claim_result is defined
+              and claim_result is mapping
+              and (claim_result.get(sensor_entity) or {}).get('reward_id') %}
+          🎉 You won and claimed: {{ prize_text }}
+        {% elif won and auto_claim %}
+          🎉 You won: {{ prize_text }}. Automatic claiming could not be confirmed;
+          check the Octopus Energy app.
+        {% elif won %}
+          🎉 You won: {{ prize_text }} — open the app to claim it!
+        {% else %}
+          No prize was reported this week — better luck next Monday! 🐙
+        {% endif %}

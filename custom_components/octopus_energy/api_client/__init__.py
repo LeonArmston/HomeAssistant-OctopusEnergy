@@ -392,6 +392,28 @@ backend_wheel_of_fortune_mutation = '''mutation {{
   }}
 }}'''
 
+backend_scratch_scratchcard_mutation = '''mutation ScratchCard($input: ScratchOctoplusScratchcardInput!) {
+  scratchOctoplusScratchcard(input: $input) {
+    scratchcard {
+      externalReference
+      status
+      offer {
+        slug
+        featureDisplayText
+      }
+      prize {
+        __typename
+      }
+    }
+  }
+}'''
+
+backend_claim_scratchcard_mutation = '''mutation ClaimReward($accountNumber: String!, $offerSlug: String!) {
+  claimOctoplusReward(accountNumber: $accountNumber, offerSlug: $offerSlug) {
+    rewardId
+  }
+}'''
+
 redeem_octoplus_points_account_credit_mutation = '''mutation {{
   redeemLoyaltyPointsForAccountCredit(input: {{
     accountNumber: "{account_id}",
@@ -2325,6 +2347,80 @@ class OctopusEnergyApiClient:
         else:
           _LOGGER.error("Failed to spin wheel of fortune")
           raise RequestException("Failed to spin wheel of fortune - no spin result was returned", [])
+
+    except TimeoutError:
+      _LOGGER.warning(f'Failed to connect. Timeout of {self._timeout} exceeded.')
+      raise TimeoutException()
+
+  async def async_scratch_scratchcard(self, account_id: str, session_external_reference: str) -> dict[str, Any] | None:
+    """Scratch the account's active Octoplus scratchcard."""
+    await self.async_refresh_token()
+
+    try:
+      request_context = "scratch-scratchcard"
+      client = await self._create_client_session()
+      url = f'{self._backend_base_url}/v1/graphql/'
+      payload = {
+        "query": backend_scratch_scratchcard_mutation,
+        "variables": {
+          "input": {
+            "accountNumber": account_id,
+            "scratchcardSessionExternalReference": session_external_reference,
+          },
+        },
+      }
+      headers = { "Authorization": f"{self._graphql_token}", integration_context_header: request_context }
+      async with client.post(url, json=payload, headers=headers) as response:
+        response_body = await self.__async_read_response__(response, url)
+        _LOGGER.debug(f'async_scratch_scratchcard: {response_body}')
+
+        data = response_body.get("data") if isinstance(response_body, dict) else None
+        result = data.get("scratchOctoplusScratchcard") if isinstance(data, dict) else None
+        if isinstance(result, dict):
+          scratchcard = result.get("scratchcard")
+          if scratchcard is None:
+            _LOGGER.warning("Scratchcard mutation returned no scratchcard result")
+            return None
+          if isinstance(scratchcard, dict):
+            return scratchcard
+
+        raise RequestException("Failed to scratch scratchcard - no valid result was returned", [])
+
+    except TimeoutError:
+      _LOGGER.warning(f'Failed to connect. Timeout of {self._timeout} exceeded.')
+      raise TimeoutException()
+
+  async def async_claim_scratchcard(self, account_id: str, offer_slug: str) -> str | None:
+    """Claim the reward from a scratched Octoplus scratchcard."""
+    await self.async_refresh_token()
+
+    try:
+      request_context = "claim-scratchcard"
+      client = await self._create_client_session()
+      url = f'{self._backend_base_url}/v1/graphql/'
+      payload = {
+        "query": backend_claim_scratchcard_mutation,
+        "variables": {
+          "accountNumber": account_id,
+          "offerSlug": offer_slug,
+        },
+      }
+      headers = { "Authorization": f"{self._graphql_token}", integration_context_header: request_context }
+      async with client.post(url, json=payload, headers=headers) as response:
+        response_body = await self.__async_read_response__(response, url)
+        _LOGGER.debug(f'async_claim_scratchcard: {response_body}')
+
+        data = response_body.get("data") if isinstance(response_body, dict) else None
+        result = data.get("claimOctoplusReward") if isinstance(data, dict) else None
+        if isinstance(result, dict):
+          reward_id = result.get("rewardId")
+          if reward_id is None:
+            _LOGGER.warning("Scratchcard claim returned no reward ID")
+            return None
+          if isinstance(reward_id, str):
+            return reward_id
+
+        raise RequestException("Failed to claim scratchcard reward - no valid result was returned", [])
 
     except TimeoutError:
       _LOGGER.warning(f'Failed to connect. Timeout of {self._timeout} exceeded.')

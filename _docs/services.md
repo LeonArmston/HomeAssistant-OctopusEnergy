@@ -105,6 +105,44 @@ The response data can be captured using `response_variable`. The response is key
       Wheel of fortune prize: {{ (spin_result.values() | first).prize_value }}
 ```
 
+## Scratchcard
+
+The following services are available for the [Octoplus scratchcard availability sensor](./entities/octoplus.md#octoplus-scratchcard-available).
+
+### octopus_energy.scratch_scratchcard
+
+Scratches the current Octoplus Monday scratchcard. The scratchcard availability sensor must be `on`, with an active session and no scratchcard already scratched.
+
+| Attribute          | Optional | Description |
+| ------------------ | -------- | ----------- |
+| `target.entity_id` | `no`     | The scratchcard availability binary sensor for the account. |
+
+After scratching, the integration immediately attempts to refresh the sensor. If the refresh fails, the action result is still returned and the last available sensor data is retained. The action fails when there is no active session, the session reference is missing, or the scratchcard has already been scratched.
+
+This service optionally returns [response data](https://www.home-assistant.io/docs/scripts/perform-actions/#use-templates-to-handle-response-data), keyed by the targeted entity ID:
+
+| Attribute     | Type            | Description |
+| ------------- | --------------- | ----------- |
+| `scratchcard` | `object` or `null` | The returned scratchcard, including `externalReference`, `status`, `offer` (`slug` and `featureDisplayText`), and `prize` (`__typename`). This is `null` if Octopus did not return a scratchcard result. |
+
+For an automation example, see the [scratchcard blueprint](./blueprints.md#automatically-scratch-monday-scratchcard).
+
+### octopus_energy.claim_scratchcard
+
+Claims the prize from a scratched Octoplus scratchcard. The action requires a scratched card with an offer slug and immediately attempts to refresh the sensor after claiming.
+
+| Attribute          | Optional | Description |
+| ------------------ | -------- | ----------- |
+| `target.entity_id` | `no`     | The scratchcard availability binary sensor for the account. |
+
+This service optionally returns [response data](https://www.home-assistant.io/docs/scripts/perform-actions/#use-templates-to-handle-response-data), keyed by the targeted entity ID:
+
+| Attribute   | Type               | Description |
+| ----------- | ------------------ | ----------- |
+| `reward_id` | `string` or `null` | The reward ID returned by Octopus Energy, or `null` if no ID was returned. |
+
+The action fails if no scratched scratchcard or offer slug is available. If the post-claim refresh fails, the action result is retained; check the Octopus Energy app if the claim cannot be confirmed.
+
 ## Cost Trackers
 
 The following services are available if you have set up at least one [cost tracker](./setup/cost_tracker.md).

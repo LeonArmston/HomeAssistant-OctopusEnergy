@@ -5,7 +5,7 @@ from homeassistant.util import slugify
 
 from ..const import DOMAIN
 
-def create_octoplus_event_service_handler(method_name: str, expected_entity_suffix: str):
+def create_octoplus_entity_service_handler(method_name: str, expected_entity_suffix: str, entity_domain: str):
   """Creates a service handler that raises a helpful error when the targeted entity doesn't support the service"""
 
   async def async_handle_service(entity, call: ServiceCall):
@@ -18,10 +18,14 @@ def create_octoplus_event_service_handler(method_name: str, expected_entity_suff
         translation_placeholders={
           "entity_id": entity.entity_id,
           "service": f"{DOMAIN}.{call.service}",
-          "expected_entity_id": f"event.octopus_energy_{slugify(account_id) if account_id is not None else '{{ACCOUNT_ID}}'}_{expected_entity_suffix}",
+          "expected_entity_id": f"{entity_domain}.octopus_energy_{slugify(account_id) if account_id is not None else '{{ACCOUNT_ID}}'}_{expected_entity_suffix}",
         },
       )
 
     return await method(**remove_entity_service_fields(call))
 
   return async_handle_service
+
+
+def create_octoplus_event_service_handler(method_name: str, expected_entity_suffix: str):
+  return create_octoplus_entity_service_handler(method_name, expected_entity_suffix, "event")

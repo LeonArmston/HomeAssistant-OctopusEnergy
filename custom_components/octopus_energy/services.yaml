@@ -107,6 +107,22 @@ spin_wheel_of_fortune:
       integration: octopus_energy
       domain: sensor
 
+scratch_scratchcard:
+  name: Scratch scratchcard
+  description: Scratches the Octoplus Monday scratchcard for the current session. Target the scratchcard availability binary sensor.
+  target:
+    entity:
+      integration: octopus_energy
+      domain: binary_sensor
+
+claim_scratchcard:
+  name: Claim scratchcard prize
+  description: Claims the prize from a scratched Octoplus scratchcard. Target the scratchcard availability binary sensor.
+  target:
+    entity:
+      integration: octopus_energy
+      domain: binary_sensor
+
 redeem_octoplus_points_into_account_credit:
   name: Redeem octoplus points into account credit
   description: Redeems a given number of octoplus points into account credit
